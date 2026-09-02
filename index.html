@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nature Explorer</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        emeraldBrand: {
+                            400: '#34d399',
+                            500: '#10b981',
+                            600: '#059669',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap');
+
+        * {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #0f172a;
+            color: #ffffff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .perspective-container {
+            perspective: 1200px;
+        }
+
+        .card-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.3s ease;
+        }
+
+        /* 100% Fully Transparent Glass Panels for Page 1 */
+        .glass-panel-ultra {
+            background: rgba(0, 0, 0, 0.0);
+            backdrop-filter: blur(1px);
+            -webkit-backdrop-filter: blur(1px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+
+        .glass-card-interactive {
+            background: rgba(0, 0, 0, 0.0);
+            backdrop-filter: blur(1px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            transform-style: preserve-3d;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .glass-card-interactive:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.6);
+            transform: translateY(-4px) scale(1.02);
+        }
+
+        .glass-card-active {
+            background: rgba(255, 255, 255, 0.25) !important;
+            border-color: #ffffff !important;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.4) !important;
+        }
+
+        /* White Card & Blue Text styling for Page 2 Generated Itinerary */
+        .white-card-blue-text {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(191, 219, 254, 0.8);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+            transition: all 0.3s ease;
+        }
+
+        .white-card-blue-text:hover {
+            background: #ffffff;
+            border-color: #3b82f6;
+            transform: translateY(-3px) scale(1.01);
+            box-shadow: 0 15px 35px rgba(59, 130, 246, 0.3);
+        }
+
+        .glass-panel-blue {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(147, 197, 253, 0.4);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .btn-bounce {
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, background-color 0.2s ease;
+        }
+        .btn-bounce:active {
+            transform: scale(0.93);
+        }
+
+        .modal-active {
+            opacity: 1 !important;
+            pointer-events: auto !important;
+        }
+        .modal-active .modal-card {
+            transform: scale(1) translateY(0) rotateX(0deg) !important;
+        }
+
+        .shimmer {
+            background: linear-gradient(90deg, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0.9) 50%, rgba(255, 255, 255, 0.4) 100%);
+            background-size: 200% 100%;
+            animation: shimmerAnim 1.4s infinite;
+        }
+
+        @keyframes shimmerAnim {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+
+        .text-glow-white {
+            color: #ffffff !important;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9), 0 0 4px rgba(0, 0, 0, 1);
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(59, 130, 246, 0.5); border-radius: 10px; }
+
+        #locationOverlay {
+            transition: opacity 0.5s ease, visibility 0.5s ease;
+        }
+        .quadrant {
+            transition: transform 0.4s ease, filter 0.4s ease;
+        }
+
+        .pulse-glow {
+            animation: pulseGlowAnim 2s infinite alternate;
+        }
+        @keyframes pulseGlowAnim {
+            0% { box-shadow: 0 0 5px rgba(59, 130, 246, 0.4); }
+            100% { box-shadow: 0 0 25px rgba(96, 165, 250, 0.8); }
+        }
+    </style>
+</head>
+<body class="relative min-h-screen pb-20 text-slate-900">
+
+    <!-- PAGE 1 BACKGROUND VIDEO (back.mp4) -->
+    <div id="bgVideoPage1" class="fixed inset-0 w-full h-full z-0 overflow-hidden pointer-events-none transition-opacity duration-700">
+        <video autoplay loop muted playsinline class="w-full h-full object-cover">
+            <source src="back.mp4" type="video/mp4">
+        </video>
+    </div>
+
+    <!-- PAGE 2 BACKGROUND VIDEO (back2.mp4) -->
+    <div id="bgVideoPage2" class="fixed inset-0 w-full h-full z-0 overflow-hidden pointer-events-none opacity-0 transition-opacity duration-700">
+        <video id="video2" loop muted playsinline class="w-full h-full object-cover">
+            <source src="back2.mp4" type="video/mp4">
+        </video>
+        <div class="absolute inset-0 bg-gradient-to-b from-slate-950/70 via-blue-950/40 to-slate-950/80"></div>
+    </div>
+
+    <!-- 1ST PART: 4-QUADRANT LOCATION SELECTOR OVERLAY -->
+    <div id="locationOverlay" class="fixed inset-0 z-50 bg-black/80 w-screen h-screen overflow-hidden flex flex-col">
+        <div class="absolute top-0 left-0 right-0 z-30 py-6 bg-gradient-to-b from-black/80 to-transparent text-center pointer-events-none px-4">
+            <h2 class="text-white text-2xl sm:text-4xl md:text-5xl font-black tracking-widest uppercase text-glow-white">
+                Select Base Location
+            </h2>
+            <p class="text-white text-xs sm:text-base font-semibold mt-1 text-glow-white">
+                Step 1 of 3 • Tap any region to start planning
+            </p>
+        </div>
+
+        <div class="grid grid-cols-2 grid-rows-2 w-full h-full">
+            <div class="quadrant relative flex items-center justify-center overflow-hidden cursor-pointer group border border-white/20" onclick="selectLocation('Sirsi')">
+                <video autoplay loop muted playsinline class="absolute inset-0 w-full h-full object-cover filter brightness-90 group-hover:scale-110 group-hover:brightness-100 transition-all duration-700">
+                    <source src="sirsi.mp4" type="video/mp4">
+                </video>
+                <div class="absolute inset-0 bg-black/20 group-hover:bg-black/0 transition-colors"></div>
+                <div class="relative z-10 text-center px-4">
+                    <h3 class="text-3xl sm:text-5xl md:text-6xl font-black text-white tracking-widest uppercase text-glow-white">
+                        SIRSI
+                    </h3>
+                </div>
+            </div>
+
+            <div class="quadrant relative flex items-center justify-center overflow-hidden cursor-pointer group border border-white/20" onclick="selectLocation('Gokarna')">
+                <video autoplay loop muted playsinline class="absolute inset-0 w-full h-full object-cover filter brightness-90 group-hover:scale-110 group-hover:brightness-100 transition-all duration-700">
+                    <source src="gokarna.mp4" type="video/mp4">
+                </video>
+                <div class="absolute inset-0 bg-black/20 group-hover:bg-black/0 transition-colors"></div>
+                <div class="relative z-10 text-center px-4">
+                    <h3 class="text-3xl sm:text-5xl md:text-6xl font-black text-white tracking-widest uppercase text-glow-white">
+                        GOKARNA
+                    </h3>
+                </div>
+            </div>
+
+            <div class="quadrant relative flex items-center justify-center overflow-hidden cursor-pointer group border border-white/20" onclick="selectLocation('Dandeli')">
+                <video autoplay loop muted playsinline class="absolute inset-0 w-full h-full object-cover filter brightness-90 group-hover:scale-110 group-hover:brightness-100 transition-all duration-700">
+                    <source src="dandeli.mp4" type="video/mp4">
+                </video>
+                <div class="absolute inset-0 bg-black/20 group-hover:bg-black/0 transition-colors"></div>
+                <div class="relative z-10 text-center px-4">
+                    <h3 class="text-3xl sm:text-5xl md:text-6xl font-black text-white tracking-widest uppercase text-glow-white">
+                        DANDELI
+                    </h3>
+                </div>
+            </div>
+
+            <div class="quadrant relative flex items-center justify-center overflow-hidden cursor-pointer group border border-white/20" onclick="selectLocation('Honnavar')">
+                <video autoplay loop muted playsinline class="absolute inset-0 w-full h-full object-cover filter brightness-90 group-hover:scale-110 group-hover:brightness-100 transition-all duration-700">
+                    <source src="honnavar.mp4" type="video/mp4">
+                </video>
+                <div class="absolute inset-0 bg-black/20 group-hover:bg-black/0 transition-colors"></div>
+                <div class="relative z-10 text-center px-4">
+                    <h3 class="text-3xl sm:text-5xl md:text-6xl font-black text-white tracking-widest uppercase text-glow-white">
+                        HONNAVAR
+                    </h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- PAGE 1: PREFERENCE & DAYS FORM CONTAINER -->
+    <div id="page1Container" class="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 pt-8 perspective-container transition-all duration-500 text-white">
+        
+        <div class="text-center mb-8">
+            <span class="inline-flex items-center gap-2 bg-white/20 backdrop-blur-md px-4 py-1.5 rounded-full text-xs font-black tracking-wider uppercase border border-white/40 text-glow-white">
+                <i data-lucide="compass" class="w-4 h-4 text-white"></i> Custom Itinerary Builder
+            </span>
+            <h1 class="text-3xl sm:text-5xl font-black text-white tracking-tight mt-3 text-glow-white">
+                Plan Your Journey
+            </h1>
+        </div>
+
+        <!-- QUESTION 1: DAYS -->
+        <section id="stepDaysCard" class="glass-panel-ultra rounded-3xl p-6 sm:p-8 mb-6 card-3d">
+            <div class="flex items-center justify-between mb-5">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-white/20 text-white font-black text-base flex items-center justify-center border border-white/50 shadow-lg">1</div>
+                    <div>
+                        <h3 class="text-lg sm:text-2xl font-black text-white text-glow-white">How many days are you planning?</h3>
+                        <p class="text-xs text-white/90 font-medium text-glow-white">Select your total trip duration</p>
+                    </div>
+                </div>
+                <button onclick="reopenLocationOverlay()" class="btn-bounce flex items-center gap-2 bg-white/15 hover:bg-white/30 text-white px-4 py-2 rounded-xl border border-white/40 text-xs font-bold backdrop-blur-md shadow-lg">
+                    <i data-lucide="map-pin" class="w-4 h-4 text-white"></i>
+                    <span id="locationBadge" class="text-glow-white font-extrabold">Sirsi</span>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <button onclick="selectDays(1)" id="daySelectBtn-1" class="btn-bounce glass-card-interactive p-5 rounded-2xl text-left font-extrabold">
+                    <span class="block text-lg text-white text-glow-white">1 Day</span>
+                    <span class="text-xs text-white/90 font-medium text-glow-white">Express Trip</span>
+                </button>
+                <button onclick="selectDays(2)" id="daySelectBtn-2" class="btn-bounce glass-card-interactive p-5 rounded-2xl text-left font-extrabold">
+                    <span class="block text-lg text-white text-glow-white">2 Days</span>
+                    <span class="text-xs text-white/90 font-medium text-glow-white">Weekend Getaway</span>
+                </button>
+                <button onclick="selectDays(3)" id="daySelectBtn-3" class="btn-bounce glass-card-interactive p-5 rounded-2xl text-left font-extrabold">
+                    <span class="block text-lg text-white text-glow-white">3 Days</span>
+                    <span class="text-xs text-white/90 font-medium text-glow-white">Circuit Tour</span>
+                </button>
+                <button onclick="selectDays(4)" id="daySelectBtn-4" class="btn-bounce glass-card-interactive glass-card-active p-5 rounded-2xl text-left font-extrabold">
+                    <span class="block text-lg text-white text-glow-white">4 Days</span>
+                    <span class="text-xs text-white/90 font-medium text-glow-white">Grand Explorer</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- QUESTION 2: TRIP PREFERENCE -->
+        <section id="stepPrefCard" class="glass-panel-ultra rounded-3xl p-6 sm:p-8 mb-6 card-3d">
+            <div class="flex items-center gap-3 mb-5">
+                <div class="w-10 h-10 rounded-full bg-white/20 text-white font-black text-base flex items-center justify-center border border-white/50 shadow-lg">2</div>
+                <div>
+                    <h3 class="text-lg sm:text-2xl font-black text-white text-glow-white">What is your trip priority & preference?</h3>
+                    <p class="text-xs text-white/90 font-medium text-glow-white">Choose what you want to explore the most</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <button onclick="selectPref('waterfall')" id="prefSelectBtn-waterfall" class="btn-bounce glass-card-interactive glass-card-active p-5 rounded-2xl text-left font-extrabold">
+                    <span class="block text-base sm:text-lg text-white text-glow-white mb-1">🌊 Waterfalls & Nature</span>
+                    <span class="text-xs text-white/90 font-medium text-glow-white">Rainforests, step drops & river trails</span>
+                </button>
+                <button onclick="selectPref('temple')" id="prefSelectBtn-temple" class="btn-bounce glass-card-interactive p-5 rounded-2xl text-left font-extrabold">
+                    <span class="block text-base sm:text-lg text-white text-glow-white mb-1">🛕 Temples & Heritage</span>
+                    <span class="text-xs text-white/90 font-medium text-glow-white">Sacred sites & ancient architecture</span>
+                </button>
+                <button onclick="selectPref('all')" id="prefSelectBtn-all" class="btn-bounce glass-card-interactive p-5 rounded-2xl text-left font-extrabold">
+                    <span class="block text-base sm:text-lg text-white text-glow-white mb-1">⚡ Balanced Circuit</span>
+                    <span class="text-xs text-white/90 font-medium text-glow-white">Perfect mix of nature and heritage</span>
+                </button>
+            </div>
+
+            <div class="mt-8 flex justify-end">
+                <button onclick="generateRoadTrip()" class="btn-bounce pulse-glow w-full sm:w-auto flex items-center justify-center gap-3 bg-white/25 hover:bg-white/40 text-white font-black text-lg px-9 py-4 rounded-2xl border border-white/70 backdrop-blur-md shadow-2xl">
+                    <i data-lucide="sparkles" class="w-6 h-6 animate-spin text-white"></i>
+                    <span class="text-white text-glow-white">Generate Road Trip</span>
+                </button>
+            </div>
+        </section>
+
+    </div>
+
+
+    <!-- PAGE 2 / 3RD PART: GENERATED ITINERARY (WHITE CARDS WITH BLUE TEXT) -->
+    <div id="page2Container" class="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 pt-6 perspective-container hidden">
+        
+        <!-- PAGE 2 HEADER NAV BAR -->
+        <div class="flex items-center justify-between mb-6 glass-panel-blue p-4 rounded-2xl border border-blue-300/40">
+            <button onclick="backToPage1()" class="btn-bounce flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl border border-blue-300 text-xs font-bold shadow-lg">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                <span>Edit Preferences</span>
+            </button>
+            <div class="text-center">
+                <span class="text-xs text-blue-300 font-black uppercase tracking-wider block">Generated Circuit Plan</span>
+                <span id="page2LocationTitle" class="text-base sm:text-lg font-black text-white">Sirsi Road Trip</span>
+            </div>
+            <button onclick="reopenLocationOverlay()" class="btn-bounce flex items-center gap-1.5 bg-white/20 hover:bg-white/30 text-white px-3 py-2 rounded-xl border border-white/40 text-xs font-bold">
+                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-blue-300"></i>
+                <span id="page2LocationBadge" class="text-white font-black">Sirsi</span>
+            </button>
+        </div>
+
+        <!-- DAY TABS SWITCHER -->
+        <div class="flex items-center gap-3 overflow-x-auto pb-3 mb-6 scrollbar-none" id="tabsContainer"></div>
+
+        <!-- AI LOADER -->
+        <div id="aiLoader" class="hidden my-8 p-8 rounded-3xl bg-white/95 border border-blue-300 space-y-4 shadow-2xl">
+            <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-blue-600 flex items-center justify-center text-white shadow-lg">
+                    <i data-lucide="loader-2" class="w-7 h-7 animate-spin text-white"></i>
+                </div>
+                <div>
+                    <h4 class="text-lg font-black text-blue-950" id="aiLoaderTitle">Generating Custom Itinerary...</h4>
+                    <p class="text-xs sm:text-sm text-blue-800 font-semibold">Optimizing route schedule and location timings...</p>
+                </div>
+            </div>
+            <div class="space-y-3 pt-3">
+                <div class="h-28 w-full rounded-2xl shimmer border border-blue-200"></div>
+                <div class="h-28 w-full rounded-2xl shimmer border border-blue-200"></div>
+            </div>
+        </div>
+
+        <!-- GENERATED WHITE CARDS WITH BLUE TEXT CONTAINER -->
+        <main id="itineraryContainer" class="relative z-10 space-y-4"></main>
+
+        <!-- BOTTOM ACTION BAR -->
+        <div id="bottomActionBar" class="mt-8 bg-white/95 p-5 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4 border border-blue-200 shadow-2xl">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-100 border border-blue-300 flex items-center justify-center text-blue-700">
+                    <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h5 class="text-base font-black text-blue-950">Road Trip Ready!</h5>
+                    <p class="text-xs text-blue-800 font-medium">Save plan offline or share directly with friends</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
+                <button onclick="savePlan()" class="btn-bounce flex-1 sm:flex-none flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-blue-900 px-5 py-3 rounded-xl border border-blue-300 text-xs font-black shadow-md">
+                    <i data-lucide="bookmark" class="w-4 h-4 text-blue-700"></i>
+                    <span>Save Plan</span>
+                </button>
+                <button onclick="sharePlan()" class="btn-bounce flex-1 sm:flex-none flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl border border-blue-500 text-xs font-black shadow-xl shadow-blue-600/30">
+                    <i data-lucide="share-2" class="w-4 h-4 text-white"></i>
+                    <span>Share Plan</span>
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 3D SPOT PREVIEW MODAL -->
+    <div id="spotModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md opacity-0 pointer-events-none transition-all duration-300 perspective-container">
+        <div class="modal-card bg-white border border-blue-300 rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl transform scale-90 translateY-8 rotateX-12 transition-all duration-400 text-slate-900">
+            <div class="relative h-60 w-full overflow-hidden">
+                <img id="modalImg" src="" alt="" class="w-full h-full object-cover">
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-transparent"></div>
+                <button onclick="closeModal()" class="btn-bounce absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-900/80 hover:bg-slate-900 text-white flex items-center justify-center backdrop-blur-md border border-white/30 shadow-md">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+                <div class="absolute bottom-4 left-4 bg-blue-600 text-white text-xs font-black px-3.5 py-1 rounded-full shadow-lg border border-blue-400" id="modalTag">
+                    Tag
+                </div>
+            </div>
+            <div class="p-6">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-2xl font-black text-blue-950" id="modalTitle">Spot Name</h3>
+                    <div class="flex items-center gap-1 text-blue-950 text-xs font-black bg-blue-50 border border-blue-200 px-3 py-1 rounded-lg">
+                        <i data-lucide="star" class="w-4 h-4 fill-amber-400 text-amber-500"></i>
+                        <span id="modalRating">4.9</span>
+                    </div>
+                </div>
+                <p class="text-xs sm:text-sm text-blue-900 leading-relaxed mb-6 font-medium" id="modalDesc">
+                    Detailed spot information goes here...
+                </p>
+                <div class="flex items-center justify-between pt-4 border-t border-blue-100 text-xs font-bold">
+                    <span class="flex items-center gap-1.5 text-blue-800">
+                        <i data-lucide="clock" class="w-4 h-4 text-blue-600"></i> Visit Duration: <strong id="modalDuration" class="text-blue-950">1.5h</strong>
+                    </span>
+                    <button onclick="closeModal()" class="btn-bounce bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-xl text-xs font-extrabold shadow-lg border border-blue-500">
+                        Close Preview
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let tripState = {
+            baseLoc: 'Sirsi',
+            days: 4,
+            pref: 'waterfall'
+        };
+
+        function selectLocation(locName) {
+            tripState.baseLoc = locName;
+            document.getElementById('locationBadge').innerText = locName;
+            document.getElementById('page2LocationBadge').innerText = locName;
+            document.getElementById('page2LocationTitle').innerText = `${locName} Road Trip`;
+
+            const overlay = document.getElementById('locationOverlay');
+            overlay.style.opacity = '0';
+            overlay.style.pointerEvents = 'none';
+            setTimeout(() => {
+                overlay.style.visibility = 'hidden';
+            }, 500);
+        }
+
+        function reopenLocationOverlay() {
+            const overlay = document.getElementById('locationOverlay');
+            overlay.style.visibility = 'visible';
+            overlay.style.opacity = '1';
+            overlay.style.pointerEvents = 'auto';
+        }
+
+        function selectDays(daysNum) {
+            tripState.days = daysNum;
+            for(let i = 1; i <= 4; i++) {
+                const btn = document.getElementById(`daySelectBtn-${i}`);
+                if(btn) {
+                    btn.className = "btn-bounce glass-card-interactive p-5 rounded-2xl text-left font-extrabold";
+                }
+            }
+
+            const activeBtn = document.getElementById(`daySelectBtn-${daysNum}`);
+            if(activeBtn) {
+                activeBtn.className = "btn-bounce glass-card-interactive glass-card-active p-5 rounded-2xl text-left font-extrabold";
+            }
+        }
+
+        function selectPref(prefKey) {
+            tripState.pref = prefKey;
+            ['waterfall', 'temple', 'all'].forEach(k => {
+                const btn = document.getElementById(`prefSelectBtn-${k}`);
+                if(btn) {
+                    btn.className = "btn-bounce glass-card-interactive p-5 rounded-2xl text-left font-extrabold";
+                }
+            });
+
+            const activeBtn = document.getElementById(`prefSelectBtn-${prefKey}`);
+            if(activeBtn) {
+                activeBtn.className = "btn-bounce glass-card-interactive glass-card-active p-5 rounded-2xl text-left font-extrabold";
+            }
+        }
+
+        const ALL_ROUTES = {
+            dayWest: {
+                id: 'dayWest',
+                type: 'waterfall',
+                title: 'WEST ROUTE — Yana Rocks, Manjuguni Temple & Vibhuti Circuit',
+                places: [
+                    { 
+                        id: 'stop-manjuguni', 
+                        name: '1. Manjuguni Venkateshwara Temple', 
+                        type: 'temple', 
+                        time: '7:30 AM', 
+                        desc: 'Known as Tirumala of Uttara Kannada, nestled in lush green forest along the approach path to Yana.', 
+                        rating: '4.8', 
+                        duration: '1h', 
+                        drive: '🚗 Drive 18 km • 25 mins', 
+                        tag: 'Temple Heritage',
+                        img: 'https://images.unsplash.com/photo-1548263514-a911a4e52962?auto=format&fit=crop&w=600&q=80' 
+                    },
+                    { 
+                        id: 'stop-yana', 
+                        name: '2. Yana Rocks & Caves', 
+                        type: 'waterfall', 
+                        time: '9:00 AM', 
+                        desc: 'Massive towering black karst limestone monoliths standing tall inside deep jungle terrain.', 
+                        rating: '5.0', 
+                        duration: '2.5h', 
+                        drive: '🚗 Drive 15 km • 20 mins', 
+                        tag: 'Geological Wonder',
+                        img: 'https://encrypted-tbn1.gstatic.com/licensed-image?q=tbn:ANd9GcQFbv1JkDiWIbZuIrWs3hNbjOIrlEfjY6ta14erqDKOhlEestAOk2YYHX73eOczrdeVEsnIaHLOik-zsxg' 
+                    },
+                    { 
+                        id: 'stop-vibhuti', 
+                        name: '3. Vibhuti Falls', 
+                        type: 'waterfall', 
+                        time: '12:30 PM', 
+                        desc: 'Multi-tiered natural step waterfall surrounded by bamboo groves and lush rainforest.', 
+                        rating: '4.9', 
+                        duration: '1.5h', 
+                        drive: '🚗 Drive 35 km • 45 mins', 
+                        tag: 'Forest Waterfall',
+                        img: 'https://images.unsplash.com/photo-1475924156734-496f6cac6ec1?auto=format&fit=crop&w=600&q=80' 
+                    },
+                    { 
+                        id: 'stop-mirjan', 
+                        name: '4. Mirjan Fort', 
+                        type: 'temple', 
+                        time: '3:00 PM', 
+                        desc: 'Historic 16th-century coastal laterite fort built by Queen Chennabhairadevi.', 
+                        rating: '4.8', 
+                        duration: '1.5h', 
+                        drive: '', 
+                        tag: 'Coastal Fort',
+                        img: 'https://images.unsplash.com/photo-1502082553048-f009c37129b9?auto=format&fit=crop&w=600&q=80' 
+                    }
+                ]
+            },
+            daySouth: {
+                id: 'daySouth',
+                type: 'waterfall',
+                title: 'SOUTHWEST ROUTE — Waterfalls & Jog Falls Trail',
+                places: [
+                    { 
+                        id: 'stop-unchalli', 
+                        name: '1. Unchalli Falls', 
+                        type: 'waterfall', 
+                        time: '7:00 AM', 
+                        desc: 'Spectacular 116-meter drop waterfall created by Aghanashini River gorge.', 
+                        rating: '5.0', 
+                        duration: '2h', 
+                        drive: '🚗 Drive 15 km • 25 mins', 
+                        tag: 'Huge Waterfall',
+                        img: 'https://encrypted-tbn0.gstatic.com/licensed-image?q=tbn:ANd9GcRyvQXdY-j-iYngb5C5wPO5fHY2L0zGjZfigj68xVXJom8Ole7wZv97-gcsosJOCCNiyGDCz-vybmniIew' 
+                    },
+                    { 
+                        id: 'stop-bheemana', 
+                        name: '2. Bheemana Gudda Viewpoint', 
+                        type: 'waterfall', 
+                        time: '10:00 AM', 
+                        desc: 'Breathtaking panorama view of dense Western Ghats valley and river turns.', 
+                        rating: '4.8', 
+                        duration: '1h', 
+                        drive: '🚗 Drive 20 km • 30 mins', 
+                        tag: 'Scenic Vista',
+                        img: 'https://images.unsplash.com/photo-1502082553048-f009c37129b9?auto=format&fit=crop&w=600&q=80' 
+                    },
+                    { 
+                        id: 'stop-burude', 
+                        name: '3. Burude Falls', 
+                        type: 'waterfall', 
+                        time: '12:00 PM', 
+                        desc: 'Picturesque natural step waterfall ideal for photography and nature walks.', 
+                        rating: '4.6', 
+                        duration: '1h', 
+                        drive: '🚗 Drive 35 km • 45 mins', 
+                        tag: 'Step Cascade',
+                        img: 'https://images.unsplash.com/photo-1475924156734-496f6cac6ec1?auto=format&fit=crop&w=600&q=80' 
+                    },
+                    { 
+                        id: 'stop-jog', 
+                        name: '4. Jog Falls', 
+                        type: 'waterfall', 
+                        time: '2:30 PM', 
+                        desc: 'India\'s iconic second highest plunge waterfall formed by Sharavathi River.', 
+                        rating: '5.0', 
+                        duration: '2h', 
+                        drive: '', 
+                        tag: 'Iconic Plunge',
+                        img: 'https://images.unsplash.com/photo-1432406186267-e75503a1a393?auto=format&fit=crop&w=600&q=80' 
+                    }
+                ]
+            },
+            dayEast: {
+                id: 'dayEast',
+                type: 'temple',
+                title: 'EAST ROUTE — Banavasi Heritage & River Trail',
+                places: [
+                    { 
+                        id: 'stop-marikamba', 
+                        name: '1. Marikamba Temple', 
+                        type: 'temple', 
+                        time: '7:00 AM', 
+                        desc: 'Famous architectural heritage site in Sirsi known for murals and terracotta styling.', 
+                        rating: '5.0', 
+                        duration: '45m', 
+                        drive: '🚗 Drive 15 km • 20 mins', 
+                        tag: 'Spiritual Center',
+                        img: 'https://images.unsplash.com/photo-1609137144813-2d2889600e57?auto=format&fit=crop&w=600&q=80' 
+                    },
+                    { 
+                        id: 'stop-sahasralinga', 
+                        name: '2. Sahasralinga', 
+                        type: 'temple', 
+                        time: '8:15 AM', 
+                        desc: 'Shalmala riverbed holding hundreds of carved stone lingas surrounded by forest.', 
+                        rating: '4.9', 
+                        duration: '1h 15m', 
+                        drive: '🚗 Drive 30 km • 40 mins', 
+                        tag: 'Riverbed Lingas',
+                        img: 'https://encrypted-tbn0.gstatic.com/licensed-image?q=tbn:ANd9GcRLYH_FpIE9Pv1dvS67gN-GO-Ocwa6k4Sdr3aB1f4kN-FJcdRb9K1pI2KD5IHJ5N0JYxuzrUeHy_3qMs8s' 
+                    },
+                    { 
+                        id: 'stop-banavasi', 
+                        name: '3. Banavasi (Madhukeshwara)', 
+                        type: 'temple', 
+                        time: '10:30 AM', 
+                        desc: 'Ancient Kadamba Dynasty temple architecture and major historical heritage stop.', 
+                        rating: '5.0', 
+                        duration: '1h 30m', 
+                        drive: '🚗 Drive 20 km • 25 mins', 
+                        tag: 'Kadamba Capital',
+                        img: 'https://encrypted-tbn2.gstatic.com/licensed-image?q=tbn:ANd9GcRGU0iiSOatc4tzZez6zarYCkm5XedDEutYKEXkvcisCEQpvjbBVawPR6lOYlg9DZ42WfDnJeMQuTyeQLo' 
+                    },
+                    { 
+                        id: 'stop-sonda', 
+                        name: '4. Sonda / Vadiraja Mutt', 
+                        type: 'temple', 
+                        time: '1:30 PM', 
+                        desc: 'Spiritual center, historic mutt, and Swarnavalli heritage circuit point.', 
+                        rating: '4.8', 
+                        duration: '1h 30m', 
+                        drive: '', 
+                        tag: 'Spiritual Mutt',
+                        img: 'https://images.unsplash.com/photo-1548263514-a911a4e52962?auto=format&fit=crop&w=600&q=80' 
+                    }
+                ]
+            },
+            dayNorth: {
+                id: 'dayNorth',
+                type: 'waterfall',
+                title: 'NORTH ROUTE — Yellapur Forest & Waterfalls',
+                places: [
+                    { 
+                        id: 'stop-magod', 
+                        name: '1. Magod Falls', 
+                        type: 'waterfall', 
+                        time: '8:00 AM', 
+                        desc: 'Two-tiered waterfall cascading down 200m in Bedti River valley.', 
+                        rating: '4.9', 
+                        duration: '1.5h', 
+                        drive: '🚗 Drive 12 km • 20 mins', 
+                        tag: 'River Gorge',
+                        img: 'https://images.unsplash.com/photo-1432406186267-e75503a1a393?auto=format&fit=crop&w=600&q=80' 
+                    },
+                    { 
+                        id: 'stop-jenukallu', 
+                        name: '2. Jenukallu Gudda', 
+                        type: 'waterfall', 
+                        time: '10:30 AM', 
+                        desc: 'Honey Rock view point offering continuous green canopy valley horizon vistas.', 
+                        rating: '4.8', 
+                        duration: '1h', 
+                        drive: '🚗 Drive 28 km • 40 mins', 
+                        tag: 'Sunset View',
+                        img: 'https://images.unsplash.com/photo-1502082553048-f009c37129b9?auto=format&fit=crop&w=600&q=80' 
+                    },
+                    { 
+                        id: 'stop-sathodi', 
+                        name: '3. Sathodi Falls', 
+                        type: 'waterfall', 
+                        time: '1:00 PM', 
+                        desc: 'Picturesque rock-bound waterfall meeting Kodasalli reservoir backwaters.', 
+                        rating: '4.9', 
+                        duration: '1.5h', 
+                        drive: '', 
+                        tag: 'Jungle Falls',
+                        img: 'https://images.unsplash.com/photo-1475924156734-496f6cac6ec1?auto=format&fit=crop&w=600&q=80' 
+                    }
+                ]
+            }
+        };
+
+        /* PAGE SWITCH: PAGE 1 -> PAGE 2 */
+        function generateRoadTrip() {
+            const p1 = document.getElementById('page1Container');
+            const p2 = document.getElementById('page2Container');
+            const bg1 = document.getElementById('bgVideoPage1');
+            const bg2 = document.getElementById('bgVideoPage2');
+            const video2 = document.getElementById('video2');
+            const loader = document.getElementById('aiLoader');
+            const container = document.getElementById('itineraryContainer');
+
+            document.getElementById('aiLoaderTitle').innerText = `Generating ${tripState.baseLoc} Circuit...`;
+
+            bg1.classList.add('opacity-0');
+            bg2.classList.remove('opacity-0');
+            if(video2) video2.play();
+
+            gsap.to(p1, {
+                duration: 0.4,
+                opacity: 0,
+                y: -30,
+                onComplete: () => {
+                    p1.classList.add('hidden');
+                    p2.classList.remove('hidden');
+
+                    container.innerHTML = '';
+                    loader.classList.remove('hidden');
+
+                    gsap.fromTo(p2, { opacity: 0, y: 30 }, { duration: 0.5, opacity: 1, y: 0 });
+
+                    setTimeout(() => {
+                        renderItineraryUI(tripState.pref, tripState.days);
+                        loader.classList.add('hidden');
+                        
+                        animateCardList();
+                        apply3dPhysics();
+                        lucide.createIcons();
+                    }, 600);
+                }
+            });
+        }
+
+        /* PAGE SWITCH: PAGE 2 -> PAGE 1 */
+        function backToPage1() {
+            const p1 = document.getElementById('page1Container');
+            const p2 = document.getElementById('page2Container');
+            const bg1 = document.getElementById('bgVideoPage1');
+            const bg2 = document.getElementById('bgVideoPage2');
+
+            bg2.classList.add('opacity-0');
+            bg1.classList.remove('opacity-0');
+
+            gsap.to(p2, {
+                duration: 0.4,
+                opacity: 0,
+                y: 30,
+                onComplete: () => {
+                    p2.classList.add('hidden');
+                    p1.classList.remove('hidden');
+                    gsap.fromTo(p1, { opacity: 0, y: -30 }, { duration: 0.5, opacity: 1, y: 0 });
+                }
+            });
+        }
+
+        /* RENDER WHITE CARDS WITH BLUE TEXT FOR HIGH VISIBILITY */
+        function renderItineraryUI(pref, selectedDays) {
+            let routeOrder = [];
+            
+            if (pref === 'waterfall') {
+                routeOrder = [ALL_ROUTES.daySouth, ALL_ROUTES.dayWest, ALL_ROUTES.dayNorth, ALL_ROUTES.dayEast];
+            } else if (pref === 'temple') {
+                routeOrder = [ALL_ROUTES.dayEast, ALL_ROUTES.dayWest, ALL_ROUTES.daySouth, ALL_ROUTES.dayNorth];
+            } else {
+                routeOrder = [ALL_ROUTES.dayWest, ALL_ROUTES.daySouth, ALL_ROUTES.dayEast, ALL_ROUTES.dayNorth];
+            }
+
+            const tabsContainer = document.getElementById('tabsContainer');
+            tabsContainer.innerHTML = '';
+
+            for (let i = 0; i < selectedDays; i++) {
+                const dayNum = i + 1;
+                const isActive = dayNum === 1;
+                
+                tabsContainer.innerHTML += `
+                    <button onclick="switchTab(${dayNum})" id="tabBtn${dayNum}" 
+                        class="btn-bounce flex items-center gap-2 px-6 py-3 rounded-2xl text-xs font-black whitespace-nowrap transition-all duration-300 ${
+                            isActive 
+                            ? 'bg-blue-600 text-white shadow-lg scale-105 border border-blue-400 shadow-blue-600/40' 
+                            : 'bg-white/90 text-blue-950 hover:bg-white border border-blue-200'
+                        }">
+                        <i data-lucide="compass" class="w-4 h-4 ${isActive ? 'text-white' : 'text-blue-600'}"></i>
+                        <span>Day ${dayNum} Trail</span>
+                    </button>
+                `;
+            }
+
+            const container = document.getElementById('itineraryContainer');
+            container.innerHTML = '';
+
+            for (let i = 0; i < selectedDays; i++) {
+                const dayNum = i + 1;
+                const route = routeOrder[i];
+                const isDisplay = dayNum === 1 ? 'block' : 'none';
+
+                let cardsHTML = '';
+
+                route.places.forEach((place) => {
+                    const isPrefMatch = (pref !== 'all' && place.type === pref);
+
+                    cardsHTML += `
+                        <div class="route-item relative pl-6 sm:pl-8 pb-6" id="${place.id}">
+                            <div class="absolute left-2.5 sm:left-3 top-8 bottom-0 w-0.5 bg-gradient-to-b from-blue-500 via-blue-400/40 to-transparent"></div>
+                            <div class="absolute left-0 top-6 w-5 sm:w-6 h-5 sm:h-6 rounded-full bg-white border-2 border-blue-600 flex items-center justify-center shadow-lg">
+                                <div class="w-2 h-2 rounded-full bg-blue-600"></div>
+                            </div>
+
+                            <!-- WHITE CARD WITH BLUE TEXT -->
+                            <div class="white-card-blue-text card-3d rounded-2xl p-4 sm:p-5 relative overflow-hidden cursor-pointer group" onclick="openModal('${place.name}', '${place.img}', '${place.desc}', '${place.rating}', '${place.duration}', '${place.tag}')">
+                                ${isPrefMatch ? `
+                                    <div class="absolute top-3 left-3 z-10 bg-blue-600 text-white text-[10px] font-black px-2.5 py-1 rounded-full shadow-md flex items-center gap-1">
+                                        <i data-lucide="sparkles" class="w-3 h-3 text-amber-300"></i> Top Choice
+                                    </div>
+                                ` : ''}
+
+                                <button onclick="event.stopPropagation(); deleteStop('${place.id}')" title="Delete stop" class="btn-bounce absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-blue-50 hover:bg-rose-600 hover:text-white text-blue-900 flex items-center justify-center border border-blue-200 transition-all shadow-md">
+                                    <i data-lucide="x" class="w-4 h-4"></i>
+                                </button>
+
+                                <div class="flex flex-col md:flex-row gap-4 items-start">
+                                    <div class="relative w-full md:w-40 h-36 rounded-xl overflow-hidden flex-shrink-0 bg-slate-100 border border-blue-200">
+                                        <img src="${place.img}" alt="${place.name}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                                        <div class="absolute bottom-2 left-2 bg-blue-950/80 backdrop-blur-md px-2 py-0.5 rounded-md text-[10px] font-bold text-blue-100">
+                                            ${place.tag}
+                                        </div>
+                                    </div>
+
+                                    <div class="flex-grow flex flex-col justify-between h-full pr-6">
+                                        <div>
+                                            <div class="flex items-center gap-2 mb-1.5">
+                                                <span class="text-xs font-black text-blue-900 bg-blue-100/90 px-2.5 py-0.5 rounded-md flex items-center gap-1 border border-blue-200">
+                                                    <i data-lucide="clock" class="w-3 h-3 text-blue-700"></i> ${place.time}
+                                                </span>
+                                                <span class="text-xs text-blue-950 font-extrabold flex items-center gap-1 bg-amber-100 px-2.5 py-0.5 rounded-md border border-amber-300">
+                                                    <i data-lucide="star" class="w-3 h-3 text-amber-600 fill-amber-500"></i> ${place.rating}
+                                                </span>
+                                            </div>
+
+                                            <h3 class="text-base sm:text-xl font-black text-blue-950 group-hover:text-blue-600 transition-colors">
+                                                ${place.name}
+                                            </h3>
+
+                                            <p class="text-xs sm:text-sm text-blue-900 mt-1.5 line-clamp-2 leading-relaxed font-semibold">
+                                                ${place.desc}
+                                            </p>
+                                        </div>
+
+                                        <div class="flex items-center gap-4 text-xs text-blue-800 mt-3 pt-3 border-t border-blue-100 font-bold">
+                                            <span class="flex items-center gap-1 text-blue-900">
+                                                <i data-lucide="hourglass" class="w-3.5 h-3.5 text-blue-600"></i> ${place.duration} Visit
+                                            </span>
+                                            <span class="text-blue-600 font-extrabold flex items-center gap-1 text-[11px] group-hover:translate-x-1 transition-transform">
+                                                Tap for 3D preview <i data-lucide="arrow-right" class="w-3 h-3 text-blue-600"></i>
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            ${place.drive ? `
+                                <div class="mt-3 ml-2 inline-flex items-center gap-2 bg-white border border-blue-300 text-blue-950 px-3.5 py-1.5 rounded-xl text-xs font-extrabold shadow-md">
+                                    <i data-lucide="navigation" class="w-3.5 h-3.5 text-blue-600"></i>
+                                    <span>${place.drive}</span>
+                                </div>
+                            ` : ''}
+
+                        </div>
+                    `;
+                });
+
+                container.innerHTML += `
+                    <div id="dayPane${dayNum}" class="day-pane" style="display: ${isDisplay};">
+                        <div class="bg-white/95 p-4 rounded-2xl mb-6 border border-blue-200 text-center shadow-lg">
+                            <h2 class="text-xs sm:text-sm font-black text-blue-950 tracking-wide uppercase flex items-center justify-center gap-2">
+                                <i data-lucide="map" class="w-4 h-4 text-blue-600"></i> DAY ${dayNum}: ${route.title}
+                            </h2>
+                        </div>
+                        ${cardsHTML}
+                    </div>
+                `;
+            }
+
+            lucide.createIcons();
+        }
+
+        function animateCardList() {
+            const activePane = document.querySelector('.day-pane[style*="display: block"]');
+            if (!activePane) return;
+
+            const items = activePane.querySelectorAll('.route-item');
+            gsap.fromTo(items, 
+                { opacity: 0, y: 40, rotateX: -10, scale: 0.95 },
+                { 
+                    duration: 0.5, 
+                    opacity: 1, 
+                    y: 0, 
+                    rotateX: 0, 
+                    scale: 1, 
+                    stagger: 0.08, 
+                    ease: 'power3.out' 
+                }
+            );
+        }
+
+        function apply3dPhysics() {
+            const cards = document.querySelectorAll('.card-3d');
+            cards.forEach(card => {
+                card.addEventListener('mousemove', (e) => {
+                    const rect = card.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    const centerX = rect.width / 2;
+                    const centerY = rect.height / 2;
+                    const rotateX = ((y - centerY) / centerY) * -5;
+                    const rotateY = ((x - centerX) / centerX) * 5;
+
+                    gsap.to(card, {
+                        rotateX: rotateX,
+                        rotateY: rotateY,
+                        duration: 0.2,
+                        ease: 'power1.out',
+                        transformPerspective: 1200
+                    });
+                });
+
+                card.addEventListener('mouseleave', () => {
+                    gsap.to(card, {
+                        rotateX: 0,
+                        rotateY: 0,
+                        duration: 0.4,
+                        ease: 'power2.out'
+                    });
+                });
+            });
+        }
+
+        function switchTab(dayNum) {
+            const totalDays = tripState.days;
+            for (let i = 1; i <= totalDays; i++) {
+                const btn = document.getElementById('tabBtn' + i);
+                const pane = document.getElementById('dayPane' + i);
+                if (btn) {
+                    btn.className = "btn-bounce flex items-center gap-2 px-6 py-3 rounded-2xl text-xs font-black whitespace-nowrap transition-all duration-300 bg-white/90 text-blue-950 hover:bg-white border border-blue-200";
+                    const icon = btn.querySelector('i');
+                    if(icon) icon.className = "w-4 h-4 text-blue-600";
+                }
+                if (pane) pane.style.display = 'none';
+            }
+
+            const activeBtn = document.getElementById('tabBtn' + dayNum);
+            if (activeBtn) {
+                activeBtn.className = "btn-bounce flex items-center gap-2 px-6 py-3 rounded-2xl text-xs font-black whitespace-nowrap transition-all duration-300 bg-blue-600 text-white shadow-lg scale-105 border border-blue-400 shadow-blue-600/40";
+                const activeIcon = activeBtn.querySelector('i');
+                if(activeIcon) activeIcon.className = "w-4 h-4 text-white";
+            }
+
+            const targetPane = document.getElementById('dayPane' + dayNum);
+            if (targetPane) {
+                targetPane.style.display = 'block';
+                animateCardList();
+            }
+        }
+
+        function openModal(title, img, desc, rating, duration, tag) {
+            document.getElementById('modalTitle').innerText = title;
+            document.getElementById('modalImg').src = img;
+            document.getElementById('modalDesc').innerText = desc;
+            document.getElementById('modalRating').innerText = rating;
+            document.getElementById('modalDuration').innerText = duration;
+            document.getElementById('modalTag').innerText = tag;
+
+            const modal = document.getElementById('spotModal');
+            modal.classList.add('modal-active');
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('spotModal');
+            modal.classList.remove('modal-active');
+        }
+
+        function deleteStop(elementId) {
+            const elem = document.getElementById(elementId);
+            if (elem) {
+                gsap.to(elem, {
+                    duration: 0.35,
+                    opacity: 0,
+                    x: 100,
+                    rotateY: 45,
+                    scale: 0.8,
+                    onComplete: () => {
+                        elem.style.display = 'none';
+                    }
+                });
+            }
+        }
+
+        function sharePlan() {
+            confetti({
+                particleCount: 120,
+                spread: 80,
+                origin: { y: 0.75 },
+                colors: ['#2563eb', '#3b82f6', '#ffffff']
+            });
+            alert('✨ Nature Tour Plan Copied & Ready to Share!');
+        }
+
+        function savePlan() {
+            confetti({
+                particleCount: 80,
+                spread: 60,
+                origin: { y: 0.8 },
+                colors: ['#1d4ed8', '#60a5fa', '#ffffff']
+            });
+            alert('💾 Itinerary Saved Successfully!');
+        }
+
+        window.onload = () => {
+            apply3dPhysics();
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
